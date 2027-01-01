@@ -8,6 +8,7 @@ interface TopBarProps {
   onToggleMobileDrawer: () => void;
   questionCount: number;
   levakovCount: number;
+  levakov2014Count: number;
   errataCount: number;
 }
 
@@ -18,16 +19,19 @@ export function TopBar({
   onToggleMobileDrawer,
   questionCount,
   levakovCount,
+  levakov2014Count,
   errataCount,
 }: TopBarProps) {
-  const navItems: { id: ActiveTab; label: string; count?: number }[] = [
+  const navItems: { id: ActiveTab; label: string; mobileLabel?: string; count?: number }[] = [
     { id: 'questions', label: 'Вопросы', count: questionCount },
     { id: 'levakov69', label: 'Леваков', count: levakovCount },
+    { id: 'levakov2014', label: 'Леваков 2014', mobileLabel: '2014', count: levakov2014Count },
     { id: 'test', label: 'Тест' },
     { id: 'errata', label: 'Правки', count: errataCount },
   ];
 
-  const isQuestionListTab = activeTab === 'questions' || activeTab === 'levakov69';
+  const isQuestionListTab =
+    activeTab === 'questions' || activeTab === 'levakov69' || activeTab === 'levakov2014';
 
   return (
     <header className="no-print sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm">
@@ -56,7 +60,7 @@ export function TopBar({
         {/* Zone 2: Navigation links */}
         <nav
           aria-label="Основные разделы"
-          className="hidden md:flex items-center gap-7 lg:gap-8 shrink-0"
+          className="hidden md:flex items-center gap-6 lg:gap-7 shrink-0"
         >
           {navItems.map((item) => {
             const active = activeTab === item.id;
@@ -100,7 +104,7 @@ export function TopBar({
       {/* Mobile navigation strip */}
       <nav
         aria-label="Разделы (мобильное меню)"
-        className="md:hidden flex items-center justify-between border-t border-slate-200 dark:border-slate-800 px-1.5"
+        className="md:hidden flex items-center justify-between border-t border-slate-200 dark:border-slate-800 px-1"
       >
         {navItems.map((item) => {
           const active = activeTab === item.id;
@@ -109,20 +113,20 @@ export function TopBar({
               key={item.id}
               type="button"
               onClick={() => onTabChange(item.id)}
-              className={`relative whitespace-nowrap flex-1 py-2.5 px-1 text-[12px] font-medium transition-colors ${
+              className={`relative whitespace-nowrap flex-1 py-2.5 px-1 text-[11.5px] font-medium transition-colors ${
                 active
                   ? 'text-blue-700 dark:text-blue-400'
                   : 'text-slate-600 dark:text-slate-400'
               }`}
             >
-              {item.label}
+              {item.mobileLabel ?? item.label}
               {item.count !== undefined && (
-                <span className="ml-0.5 font-mono text-[10.5px] text-slate-400 dark:text-slate-500 tabular-nums">
+                <span className="ml-0.5 font-mono text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">
                   {item.count}
                 </span>
               )}
               {active && (
-                <span className="absolute inset-x-1.5 bottom-0 h-0.5 bg-blue-700 dark:bg-blue-400" />
+                <span className="absolute inset-x-1 bottom-0 h-0.5 bg-blue-700 dark:bg-blue-400" />
               )}
             </button>
           );

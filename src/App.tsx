@@ -5,6 +5,8 @@ import { Sidebar } from './components/Sidebar';
 import { TestSectionView } from './components/TestSectionView';
 import { TicketModal } from './components/TicketModal';
 import { TopBar } from './components/TopBar';
+import { LEVAKOV2014_QUESTIONS } from './data/levakov2014';
+import { LEVAKOV2014_TOPICS } from './data/levakov2014-topics';
 import { LEVAKOV69_QUESTIONS } from './data/levakov69';
 import { LEVAKOV69_TOPICS } from './data/levakov69-topics';
 import { ALL_QUESTIONS } from './data/questions';
@@ -29,9 +31,13 @@ const STORAGE_KEYS = {
   lastQuestion: 'matan_last_question',
   levakovStudyState: 'matan_levakov69_state_v1',
   levakovLastQuestion: 'matan_levakov69_last_question',
+  levakov2014StudyState: 'matan_levakov2014_state_v1',
+  levakov2014LastQuestion: 'matan_levakov2014_last_question',
   theme: 'matan_theme',
   proofMode: 'matan_proof_mode',
 } as const;
+
+type QuestionBankTab = 'questions' | 'levakov69' | 'levakov2014';
 
 function loadStudyState(key: string): UserStudyState {
   try {
@@ -89,7 +95,7 @@ export default function App() {
     loadStudyState(STORAGE_KEYS.studyState)
   );
 
-  // 69-question Levakov (2026 autumn) state
+  // 69-question Levakov (2024 textbook / 2026 autumn) state
   const [levakovSelectedId, setLevakovSelectedId] = useState<number>(() =>
     loadLastQuestion(STORAGE_KEYS.levakovLastQuestion, LEVAKOV69_QUESTIONS.length)
   );
@@ -99,11 +105,21 @@ export default function App() {
     loadStudyState(STORAGE_KEYS.levakovStudyState)
   );
 
+  // 69-question Levakov (2014 textbook) state
+  const [levakov2014SelectedId, setLevakov2014SelectedId] = useState<number>(() =>
+    loadLastQuestion(STORAGE_KEYS.levakov2014LastQuestion, LEVAKOV2014_QUESTIONS.length)
+  );
+  const [levakov2014Search, setLevakov2014Search] = useState('');
+  const [levakov2014Filter, setLevakov2014Filter] = useState<SidebarFilter>('all');
+  const [levakov2014StudyState, setLevakov2014StudyState] = useState<UserStudyState>(() =>
+    loadStudyState(STORAGE_KEYS.levakov2014StudyState)
+  );
+
   const [darkMode, setDarkMode] = useState<boolean>(loadTheme);
   const [proofMode, setProofMode] = useState<ProofViewMode>(loadProofMode);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [ticketOpen, setTicketOpen] = useState(false);
-  const [ticketSource, setTicketSource] = useState<'questions' | 'levakov69'>('questions');
+  const [ticketSource, setTicketSource] = useState<QuestionBankTab>('questions');
   const [ticket, setTicket] = useState<ExamQuestion[]>([]);
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -121,7 +137,7 @@ export default function App() {
     }
   }, [darkMode]);
 
-  // Persist 92-question progress
+  // Persist study states
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.studyState, JSON.stringify(studyState));
@@ -130,7 +146,6 @@ export default function App() {
     }
   }, [studyState]);
 
-  // Persist 69-question Levakov progress
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.levakovStudyState, JSON.stringify(levakovStudyState));
@@ -138,6 +153,17 @@ export default function App() {
       // ignore
     }
   }, [levakovStudyState]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.levakov2014StudyState,
+        JSON.stringify(levakov2014StudyState)
+      );
+    } catch {
+      // ignore
+    }
+  }, [levakov2014StudyState]);
 
   // Persist proof mode
   useEffect(() => {
@@ -165,14 +191,51 @@ export default function App() {
     }
   }, [levakovSelectedId]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.levakov2014LastQuestion,
+        String(levakov2014SelectedId)
+      );
+    } catch {
+      // ignore
+    }
+  }, [levakov2014SelectedId]);
+
   // Derived data for active question bank
-  const isLevakov = activeTab === 'levakov69';
-  const activeList = isLevakov ? LEVAKOV69_QUESTIONS : ALL_QUESTIONS;
-  const activeTopics = isLevakov ? LEVAKOV69_TOPICS : TOPIC_SECTIONS;
-  const activeSelectedId = isLevakov ? levakovSelectedId : selectedId;
-  const activeSearch = isLevakov ? levakovSearch : search;
-  const activeFilter = isLevakov ? levakovFilter : filter;
-  const activeStudyState = isLevakov ? levakovStudyState : studyState;
+  const isLevakov2014 = activeTab === 'levakov2014';
+  const isLevakov69 = activeTab === 'levakov69';
+
+  const activeList = isLevakov2014
+    ? LEVAKOV2014_QUESTIONS
+    : isLevakov69
+      ? LEVAKOV69_QUESTIONS
+      : ALL_QUESTIONS;
+  const activeTopics = isLevakov2014
+    ? LEVAKOV2014_TOPICS
+    : isLevakov69
+      ? LEVAKOV69_TOPICS
+      : TOPIC_SECTIONS;
+  const activeSelectedId = isLevakov2014
+    ? levakov2014SelectedId
+    : isLevakov69
+      ? levakovSelectedId
+      : selectedId;
+  const activeSearch = isLevakov2014
+    ? levakov2014Search
+    : isLevakov69
+      ? levakovSearch
+      : search;
+  const activeFilter = isLevakov2014
+    ? levakov2014Filter
+    : isLevakov69
+      ? levakovFilter
+      : filter;
+  const activeStudyState = isLevakov2014
+    ? levakov2014StudyState
+    : isLevakov69
+      ? levakovStudyState
+      : studyState;
 
   const filteredQuestions = useMemo(
     () => filterQuestions(activeList, activeSearch, activeFilter, activeStudyState),
@@ -208,11 +271,25 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  const handleSelectActiveQuestion = isLevakov ? selectLevakovQuestion : selectQuestion;
+  const selectLevakov2014Question = useCallback((id: number) => {
+    setLevakov2014SelectedId(id);
+    setActiveTab('levakov2014');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const handleSelectActiveQuestion = isLevakov2014
+    ? selectLevakov2014Question
+    : isLevakov69
+      ? selectLevakovQuestion
+      : selectQuestion;
 
   const handleStatusChange = useCallback(
     (status: StudyStatus) => {
-      const setter = isLevakov ? setLevakovStudyState : setStudyState;
+      const setter = isLevakov2014
+        ? setLevakov2014StudyState
+        : isLevakov69
+          ? setLevakovStudyState
+          : setStudyState;
       setter((prev) => {
         const nextStatus = { ...prev.status };
         if (status === 'none') delete nextStatus[currentQuestion.id];
@@ -220,18 +297,22 @@ export default function App() {
         return { ...prev, status: nextStatus };
       });
     },
-    [isLevakov, currentQuestion.id]
+    [isLevakov2014, isLevakov69, currentQuestion.id]
   );
 
   const handleToggleBookmark = useCallback(() => {
-    const setter = isLevakov ? setLevakovStudyState : setStudyState;
+    const setter = isLevakov2014
+      ? setLevakov2014StudyState
+      : isLevakov69
+        ? setLevakovStudyState
+        : setStudyState;
     setter((prev) => {
       const nextBookmarks = { ...prev.bookmarks };
       if (nextBookmarks[currentQuestion.id]) delete nextBookmarks[currentQuestion.id];
       else nextBookmarks[currentQuestion.id] = true;
       return { ...prev, bookmarks: nextBookmarks };
     });
-  }, [isLevakov, currentQuestion.id]);
+  }, [isLevakov2014, isLevakov69, currentQuestion.id]);
 
   const handlePrev = useCallback(() => {
     if (currentIndex > 0) {
@@ -246,20 +327,35 @@ export default function App() {
   }, [activeList, currentIndex, handleSelectActiveQuestion]);
 
   const handleOpenTicket = useCallback(() => {
-    const source: 'questions' | 'levakov69' =
-      activeTab === 'levakov69' ? 'levakov69' : 'questions';
-    const pool = source === 'levakov69' ? LEVAKOV69_QUESTIONS : ALL_QUESTIONS;
+    const source: QuestionBankTab =
+      activeTab === 'levakov2014'
+        ? 'levakov2014'
+        : activeTab === 'levakov69'
+          ? 'levakov69'
+          : 'questions';
+    const pool =
+      source === 'levakov2014'
+        ? LEVAKOV2014_QUESTIONS
+        : source === 'levakov69'
+          ? LEVAKOV69_QUESTIONS
+          : ALL_QUESTIONS;
     setTicketSource(source);
     setTicket(pickRandomTicket(pool, 2));
     setTicketOpen(true);
   }, [activeTab]);
 
   const handleRerollTicket = useCallback(() => {
-    const pool = ticketSource === 'levakov69' ? LEVAKOV69_QUESTIONS : ALL_QUESTIONS;
+    const pool =
+      ticketSource === 'levakov2014'
+        ? LEVAKOV2014_QUESTIONS
+        : ticketSource === 'levakov69'
+          ? LEVAKOV69_QUESTIONS
+          : ALL_QUESTIONS;
     setTicket(pickRandomTicket(pool, 2));
   }, [ticketSource]);
 
-  const isQuestionListTab = activeTab === 'questions' || activeTab === 'levakov69';
+  const isQuestionListTab =
+    activeTab === 'questions' || activeTab === 'levakov69' || activeTab === 'levakov2014';
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -299,6 +395,18 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isQuestionListTab, handleNext, handlePrev, mobileDrawerOpen, ticketOpen]);
 
+  const activeDrawerTitle = isLevakov2014
+    ? 'Леваков, 2014 (69)'
+    : isLevakov69
+      ? 'Леваков, осень 2026 (69)'
+      : 'Оглавление (92)';
+
+  const activeItemLabel = isLevakov2014
+    ? 'Билет (2014)'
+    : isLevakov69
+      ? 'Билет (Леваков)'
+      : 'Вопрос';
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans">
       <TopBar
@@ -312,6 +420,7 @@ export default function App() {
         onToggleMobileDrawer={() => setMobileDrawerOpen((o) => !o)}
         questionCount={ALL_QUESTIONS.length}
         levakovCount={LEVAKOV69_QUESTIONS.length}
+        levakov2014Count={LEVAKOV2014_QUESTIONS.length}
         errataCount={allErrata.length}
       />
 
@@ -324,10 +433,14 @@ export default function App() {
             selectedId={currentQuestion.id}
             onSelectQuestion={handleSelectActiveQuestion}
             search={activeSearch}
-            onSearchChange={isLevakov ? setLevakovSearch : setSearch}
+            onSearchChange={
+              isLevakov2014 ? setLevakov2014Search : isLevakov69 ? setLevakovSearch : setSearch
+            }
             searchInputRef={searchInputRef}
             filter={activeFilter}
-            onFilterChange={isLevakov ? setLevakovFilter : setFilter}
+            onFilterChange={
+              isLevakov2014 ? setLevakov2014Filter : isLevakov69 ? setLevakovFilter : setFilter
+            }
             studyState={activeStudyState}
             stats={stats}
             darkMode={darkMode}
@@ -335,7 +448,8 @@ export default function App() {
             mobileOpen={mobileDrawerOpen}
             onCloseMobile={() => setMobileDrawerOpen(false)}
             topics={activeTopics}
-            drawerTitle={isLevakov ? 'Леваков, осень 2026 (69)' : 'Оглавление (92)'}
+            drawerTitle={activeDrawerTitle}
+            sourceNote={isLevakov2014 ? 'Леваков А. А., БГУ, 2014' : 'Леваков и др., ч. 1, 2024'}
           />
           <main ref={mainRef} className="min-w-0 flex-1 bg-slate-50 dark:bg-slate-950">
             <QuestionView
@@ -352,7 +466,7 @@ export default function App() {
               hasPrev={currentIndex > 0}
               hasNext={currentIndex < activeList.length - 1}
               topics={activeTopics}
-              itemLabel={isLevakov ? 'Билет (Леваков)' : 'Вопрос'}
+              itemLabel={activeItemLabel}
             />
           </main>
         </div>
@@ -375,11 +489,19 @@ export default function App() {
         ticket={ticket}
         onClose={() => setTicketOpen(false)}
         onReroll={handleRerollTicket}
-        onSelectQuestion={ticketSource === 'levakov69' ? selectLevakovQuestion : selectQuestion}
+        onSelectQuestion={
+          ticketSource === 'levakov2014'
+            ? selectLevakov2014Question
+            : ticketSource === 'levakov69'
+              ? selectLevakovQuestion
+              : selectQuestion
+        }
         subtitle={
-          ticketSource === 'levakov69'
-            ? 'Леваков, осень 2026: один билет из 1–35 и один из 36–69'
-            : 'Один вопрос из первой половины (1–46) и один из второй (47–92)'
+          ticketSource === 'levakov2014'
+            ? 'Леваков, 2014: один билет из 1–35 и один из 36–69'
+            : ticketSource === 'levakov69'
+              ? 'Леваков, осень 2026: один билет из 1–35 и один из 36–69'
+              : 'Один вопрос из первой половины (1–46) и один из второй (47–92)'
         }
       />
     </div>

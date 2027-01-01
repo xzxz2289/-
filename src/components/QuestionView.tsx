@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  GitCompareArrows,
   Printer,
 } from 'lucide-react';
 import { TOPIC_SECTIONS } from '../data/topics';
@@ -232,6 +233,20 @@ export function QuestionView({
               Замечание и примеры
             </h2>
             <MathContent content={question.extraNote} compact />
+          </section>
+        )}
+
+        {/* Comparison between 2014 and 2024 textbook solutions */}
+        {question.comparison && (
+          <section
+            aria-label="Сравнение решений с изданием 2024 года"
+            className="rounded-lg border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/55 dark:bg-indigo-950/25 p-5 sm:p-6"
+          >
+            <div className="mb-3 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-wider text-indigo-800 dark:text-indigo-300">
+              <GitCompareArrows className="h-4 w-4 shrink-0" />
+              <h2>Чем отличается от издания 2024 года</h2>
+            </div>
+            <MathContent content={question.comparison} compact />
           </section>
         )}
 

@@ -18,7 +18,7 @@ export type ProofViewMode = 'both' | 'full' | 'short';
 
 export type SidebarFilter = 'all' | 'bookmarks' | 'errata' | 'unlearned' | 'proofs';
 
-export type ActiveTab = 'questions' | 'levakov69' | 'test' | 'errata';
+export type ActiveTab = 'questions' | 'levakov69' | 'levakov2014' | 'test' | 'errata';
 
 export type ErratumSeverity = 'error' | 'typo' | 'omission';
 
@@ -50,6 +50,7 @@ export interface ExamQuestion {
   shortProof?: string;
   explanation?: string;
   extraNote?: string;
+  comparison?: string;
   errata?: TextbookErratum[];
 }
 

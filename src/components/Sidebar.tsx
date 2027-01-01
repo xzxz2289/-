@@ -40,6 +40,7 @@ interface SidebarProps {
   onCloseMobile: () => void;
   topics?: TopicSection[];
   drawerTitle?: string;
+  sourceNote?: string;
 }
 
 const FILTER_OPTIONS: { id: SidebarFilter; label: string }[] = [
@@ -67,6 +68,7 @@ export function Sidebar({
   onCloseMobile,
   topics = TOPIC_SECTIONS,
   drawerTitle = 'Оглавление (92)',
+  sourceNote = 'Леваков и др., ч. 1, 2024',
 }: SidebarProps) {
   const [collapsed, setCollapsed] = useState<Partial<Record<TopicId, boolean>>>({});
 
@@ -269,7 +271,7 @@ export function Sidebar({
 
       {/* Footer: theme toggle + textbook note */}
       <div className="border-t border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between gap-2 text-[12px] text-slate-500 dark:text-slate-400">
-        <span className="truncate">Леваков и др., ч. 1, 2024</span>
+        <span className="truncate">{sourceNote}</span>
         <button
           type="button"
           onClick={onToggleDarkMode}
